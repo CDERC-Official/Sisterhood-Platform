@@ -12,6 +12,7 @@ import {
   appendInquiryMessage,
   clearStoredState,
   createCommunityPost,
+  createContactMessage,
   createInquiry,
   createProduct,
   createSeedState,
@@ -91,6 +92,8 @@ describe('seed', () => {
     expect(state.products).toEqual(seed.products)
     expect(state.inquiries).toEqual(seed.inquiries)
     expect(state.communityPosts).toEqual(seed.communityPosts)
+    expect(state.contactMessages).toEqual(seed.contactMessages)
+    expect(state.contactMessages).toEqual([])
     expect(state.users).not.toBe(seed.users)
 
     state.users.pop()
@@ -516,6 +519,40 @@ describe('community', () => {
   })
 })
 
+describe('contact', () => {
+  it('stores a trimmed contact message and rejects incomplete drafts', () => {
+    const state = createSeedState()
+    const created = createContactMessage(state, {
+      name: '  Afi  ',
+      email: '  Afi@Example.com ',
+      message: '  Hello Sisterhood  '
+    })
+
+    expect(created.result).toMatchObject({
+      name: 'Afi',
+      email: 'afi@example.com',
+      message: 'Hello Sisterhood'
+    })
+    expect(created.result?.id).toMatch(/^contact_/)
+    expectRecentTimestamp(created.result?.createdAt ?? '')
+    expect(created.state.contactMessages[0]).toEqual(created.result)
+    expect(created.state.contactMessages).toHaveLength(1)
+
+    const blank = createContactMessage(state, {
+      name: '',
+      email: 'afi@example.com',
+      message: 'Hello'
+    })
+    const invalidEmail = createContactMessage(state, {
+      name: 'Afi',
+      email: 'not-an-email',
+      message: 'Hello'
+    })
+    expect(blank).toEqual({ state, result: null })
+    expect(invalidEmail).toEqual({ state, result: null })
+  })
+})
+
 describe('localStorage', () => {
   it('round-trips the seed and a later edit', () => {
     vi.stubGlobal('localStorage', memoryStorage())
@@ -547,6 +584,20 @@ describe('localStorage', () => {
 
     storage.setItem(mockStoreStorageKey, JSON.stringify({ version: mockStoreVersion, state: { users: [] } }))
     expect(readStoredState()).toBeNull()
+  })
+
+  it('fills contactMessages when an older snapshot omits them', () => {
+    const storage = memoryStorage()
+    vi.stubGlobal('localStorage', storage)
+    const { contactMessages: _omit, ...legacyState } = createSeedState()
+    storage.setItem(mockStoreStorageKey, JSON.stringify({
+      version: mockStoreVersion,
+      state: legacyState
+    }))
+
+    const restored = readStoredState()
+    expect(restored?.contactMessages).toEqual([])
+    expect(restored?.users).toHaveLength(legacyState.users.length)
   })
 
   it('clears the snapshot and swallows storage failures', () => {

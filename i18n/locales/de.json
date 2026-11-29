@@ -9,7 +9,31 @@
     "member": "{name}: fiktives Beispielprofil mit kreativen Produkten und Community-Beiträgen im Sisterhood-Prototyp.",
     "products": "Kreative Beispielprodukte und ihre fiktiven Makerinnen entdecken. Der Sisterhood-Katalog ist eine Demo, kein echter Shop.",
     "product": "{name}: Beispielprodukt im Sisterhood-Prototyp. Produktinformationen und Anfragen sind Teil einer browserlokalen Demo.",
-    "auth": "Demo-Anmeldung im Sisterhood-Prototyp. Ein Konto wird nur in diesem Browser simuliert; es wird kein echtes Benutzerkonto angelegt."
+    "auth": "Demo-Anmeldung im Sisterhood-Prototyp. Ein Konto wird nur in diesem Browser simuliert; es wird kein echtes Benutzerkonto angelegt.",
+    "contact": "Sende eine Demo-Nachricht an Sisterhood. Eingaben bleiben nur in diesem Browser; es wird nichts per E-Mail versendet."
+  },
+  "contact": {
+    "title": "Kontakt",
+    "lead": "Hinterlasse eine Nachricht für das Sisterhood-Team. In diesem Prototyp wird sie wie die übrigen Demodaten in deinem Browser gespeichert.",
+    "name": "Name",
+    "email": "E-Mail",
+    "message": "Nachricht",
+    "send": "Nachricht senden",
+    "demoNote": "Nur Demo: Deine Nachricht wird lokal in diesem Browser gespeichert und nicht per E-Mail versendet.",
+    "successTitle": "Nachricht gespeichert",
+    "successText": "Danke. Deine Nachricht liegt mit den übrigen Demodaten in diesem Browser.",
+    "errors": {
+      "name": {
+        "required": "Gib deinen Namen ein."
+      },
+      "email": {
+        "required": "Gib deine E-Mail-Adresse ein.",
+        "invalid": "Gib eine gültige E-Mail-Adresse ein."
+      },
+      "message": {
+        "required": "Gib eine Nachricht ein."
+      }
+    }
   },
   "about": {
     "title": "Über uns",

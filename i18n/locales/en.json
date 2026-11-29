@@ -9,7 +9,31 @@
     "member": "{name}: a fictional example profile with creative products and community posts in the Sisterhood prototype.",
     "products": "Discover creative example products and their fictional makers. The Sisterhood catalogue is a demo, not a real shop.",
     "product": "{name}: an example product in the Sisterhood prototype. Product details and inquiries are part of a browser-local demo.",
-    "auth": "Demo sign-in for the Sisterhood prototype. Accounts are simulated only in this browser; no real user account is created."
+    "auth": "Demo sign-in for the Sisterhood prototype. Accounts are simulated only in this browser; no real user account is created.",
+    "contact": "Send a demo message to Sisterhood. Submissions stay in this browser only; nothing is emailed."
+  },
+  "contact": {
+    "title": "Contact",
+    "lead": "Leave a message for the Sisterhood team. In this prototype it is saved in your browser, like the rest of the demo data.",
+    "name": "Name",
+    "email": "Email",
+    "message": "Message",
+    "send": "Send message",
+    "demoNote": "Demo only: your message is stored locally in this browser and is not sent by email.",
+    "successTitle": "Message saved",
+    "successText": "Thanks. Your message is stored with the other demo data in this browser.",
+    "errors": {
+      "name": {
+        "required": "Enter your name."
+      },
+      "email": {
+        "required": "Enter your email address.",
+        "invalid": "Enter a valid email address."
+      },
+      "message": {
+        "required": "Enter a message."
+      }
+    }
   },
   "about": {
     "title": "About us",

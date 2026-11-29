@@ -11,6 +11,7 @@
  */
 import type {
   CommunityPost,
+  ContactMessage,
   Inquiry,
   MakerProfile,
   Product,
@@ -712,10 +713,13 @@ export const communityPosts: CommunityPost[] = [
   }
 ]
 
+export const contactMessages: ContactMessage[] = []
+
 export const seed = {
   users,
   makerProfiles,
   products,
   inquiries,
-  communityPosts
+  communityPosts,
+  contactMessages
 }

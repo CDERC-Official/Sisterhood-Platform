@@ -12,6 +12,7 @@ import type {
   CommunityPost,
   CommunityReply,
   CommunityTag,
+  ContactMessage,
   Inquiry,
   InquiryMessage,
   LocaleString,
@@ -31,6 +32,7 @@ export type MockState = {
   products: Product[]
   inquiries: Inquiry[]
   communityPosts: CommunityPost[]
+  contactMessages: ContactMessage[]
   currentUserId: string | null
 }
 
@@ -85,6 +87,12 @@ export type CommunityReplyDraft = {
   body: string
 }
 
+export type ContactMessageDraft = {
+  name: string
+  email: string
+  message: string
+}
+
 export type RegisterResult
   = { ok: true, user: User }
     | { ok: false, error: 'duplicate-email' | 'invalid-account' }
@@ -109,6 +117,7 @@ export function createSeedState(): MockState {
     products: structuredClone(seed.products),
     inquiries: structuredClone(seed.inquiries),
     communityPosts: structuredClone(seed.communityPosts),
+    contactMessages: structuredClone(seed.contactMessages),
     currentUserId: null
   }
 }
@@ -140,7 +149,7 @@ export function readStoredState(): MockState | null {
     if (!raw) return null
     const parsed: unknown = JSON.parse(raw)
     if (!isStoredSnapshot(parsed)) return null
-    return parsed.state
+    return normalizeMockState(parsed.state)
   } catch {
     return null
   }
@@ -464,23 +473,63 @@ export function deleteOwnReply(
   }
 }
 
+export function createContactMessage(
+  state: MockState,
+  draft: ContactMessageDraft
+): Transition<ContactMessage | null> {
+  const name = draft.name.trim()
+  const email = draft.email.trim().toLowerCase()
+  const message = draft.message.trim()
+  if (!name || !email || !message || !isContactEmail(email)) {
+    return { state, result: null }
+  }
+
+  const contact: ContactMessage = {
+    id: createId('contact'),
+    name,
+    email,
+    message,
+    createdAt: timestamp()
+  }
+  return {
+    state: {
+      ...state,
+      contactMessages: [contact, ...state.contactMessages]
+    },
+    result: contact
+  }
+}
+
 function currentUser(state: MockState) {
   if (!state.currentUserId) return null
   return state.users.find(user => user.id === state.currentUserId) ?? null
 }
 
-function isStoredSnapshot(value: unknown): value is { version: 1, state: MockState } {
+function isStoredSnapshot(value: unknown): value is { version: 1, state: StoredMockState } {
   if (!isRecord(value)) return false
-  return value.version === mockStoreVersion && isMockState(value.state)
+  return value.version === mockStoreVersion && isStoredMockState(value.state)
 }
 
-function isMockState(value: unknown): value is MockState {
+/** Older snapshots may omit contactMessages; normalize fills an empty list. */
+type StoredMockState = Omit<MockState, 'contactMessages'> & {
+  contactMessages?: ContactMessage[]
+}
+
+function normalizeMockState(state: StoredMockState): MockState {
+  return {
+    ...state,
+    contactMessages: state.contactMessages ?? []
+  }
+}
+
+function isStoredMockState(value: unknown): value is StoredMockState {
   if (!isRecord(value)) return false
   return isArrayOf(value.users, isUser)
     && isArrayOf(value.makerProfiles, isMakerProfile)
     && isArrayOf(value.products, isProduct)
     && isArrayOf(value.inquiries, isInquiry)
     && isArrayOf(value.communityPosts, isCommunityPost)
+    && (value.contactMessages === undefined || isArrayOf(value.contactMessages, isContactMessage))
     && (value.currentUserId === null || typeof value.currentUserId === 'string')
 }
 
@@ -549,6 +598,19 @@ function isCommunityReply(value: unknown): value is CommunityReply {
     && typeof value.authorUserId === 'string'
     && typeof value.body === 'string'
     && typeof value.createdAt === 'string'
+}
+
+function isContactMessage(value: unknown): value is ContactMessage {
+  if (!isRecord(value)) return false
+  return typeof value.id === 'string'
+    && typeof value.name === 'string'
+    && typeof value.email === 'string'
+    && typeof value.message === 'string'
+    && typeof value.createdAt === 'string'
+}
+
+function isContactEmail(value: string) {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)
 }
 
 function isLocaleString(value: unknown): value is LocaleString {

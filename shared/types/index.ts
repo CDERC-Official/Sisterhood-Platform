@@ -104,3 +104,13 @@ export type CommunityPost = {
   createdAt: string
   replies: CommunityReply[]
 }
+
+/** Demo contact form submission stored in the mock client. */
+export type ContactMessage = {
+  id: string
+  name: string
+  email: string
+  message: string
+  /** ISO-8601 timestamp. */
+  createdAt: string
+}

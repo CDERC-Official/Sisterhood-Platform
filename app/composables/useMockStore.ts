@@ -1,6 +1,6 @@
 /**
  * Shared demo store. Pages read this through useAuth, useMakers, useProducts,
- * useInquiries, and useCommunity so they all see one copy of the seed.
+ * useInquiries, useCommunity, and useContact so they all see one copy of the seed.
  *
  * Server render starts from the seed and never touches localStorage.
  * After mount, the client replaces that copy when a snapshot exists.
