@@ -10,7 +10,34 @@
     "products": "Discover creative example products and their fictional makers. The Sisterhood catalogue is a demo, not a real shop.",
     "product": "{name}: an example product in the Sisterhood prototype. Product details and inquiries are part of a browser-local demo.",
     "auth": "Demo sign-in for the Sisterhood prototype. Accounts are simulated only in this browser; no real user account is created.",
-    "contact": "Send a demo message to Sisterhood. Submissions stay in this browser only; nothing is emailed."
+    "contact": "Send a demo message to Sisterhood. Submissions stay in this browser only; nothing is emailed.",
+    "faq": "Frequently asked questions about ordering, delivery and payment in the Sisterhood prototype."
+  },
+  "faq": {
+    "title": "FAQ",
+    "lead": "Answers about ordering, delivery and payment. Content will be added soon.",
+    "questions": {
+      "makers": {
+        "label": "Are these really the women who make my order?",
+        "content": "Placeholder – answer coming soon."
+      },
+      "delivery": {
+        "label": "How does delivery work?",
+        "content": "Placeholder – answer coming soon."
+      },
+      "deliveryTime": {
+        "label": "How long is the delivery time?",
+        "content": "Placeholder – answer coming soon."
+      },
+      "payment": {
+        "label": "Which payment methods are available?",
+        "content": "It depends on the payment provider. These are still being decided."
+      },
+      "returns": {
+        "label": "Can I return my order?",
+        "content": "No"
+      }
+    }
   },
   "contact": {
     "title": "Contact",

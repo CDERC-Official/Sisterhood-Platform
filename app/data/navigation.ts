@@ -5,6 +5,7 @@ export const primaryNavigation = [
   { label: 'Mitglieder', path: '/members', available: true },
   { label: 'Marktplatz', path: '/products', available: true },
   { label: 'Über uns', path: '/about', available: true },
+  { label: 'FAQ', path: '/faq', available: true },
   { label: 'Kontakt', path: '/contact', available: true },
   { label: 'Anmelden', path: '/auth', available: true }
 ]
