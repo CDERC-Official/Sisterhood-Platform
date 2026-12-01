@@ -1,5 +1,10 @@
 # Schritt 16 – Git-Sicherung und Abschlussprüfung
 
+Aktualisierung Schritt 16.2: Die unten dokumentierte Frontend-Push-Sperre wurde
+durch ausdrückliche Freigabe eines separaten Previews aufgehoben. `7ba1829` und
+`cf7b5b6` wurden auf den Feature-Branch gepusht; main blieb unverändert. Aktuelle
+Links, Preview-Zugang und Übergabe: [Schritt 16.2](step16-2-developer-handover.md).
+
 Stand: 01.12.2026. Prüfung des freigegebenen lokalen Entwicklungsstands, ohne neue Bestellung, Stripe-Aktivierung, Pilotimport, Migration oder Deployment.
 
 ## Git-Basis und Push-Sperre

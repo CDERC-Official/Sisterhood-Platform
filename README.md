@@ -53,6 +53,8 @@ Desktop/mobile browser acceptance, hydration/keyboard checks and presentation sc
 
 ## Evidence and repository safety
 
+[Developer handover, preview access and local setup](docs/step16-2-developer-handover.md)
+
 - [Live detail and cart](docs/step12-live-detail-cart.md)
 - [Checkout preparation](docs/step13-checkout-shipping-payment.md)
 - [Authorized local order verification](docs/step13-1-order-completion-verification.md)
