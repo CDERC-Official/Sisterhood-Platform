@@ -1,16 +1,24 @@
 <script setup lang="ts">
 import { productCategories } from '#shared/types'
-import type { Product, ProductCategory } from '#shared/types'
+import { catalogCards, filterCatalogCards } from '~/utils/marketplace-catalog'
+import type { CatalogCard } from '~/utils/marketplace-catalog'
 
-type CategoryFilter = ProductCategory | 'all'
+type CategoryFilter = string
 type MakerFilter = string | 'all'
 type CountryFilter = string | 'all'
 
 const { t, locale } = useI18n()
 const localePath = useLocalePath()
 const { localeText } = useLocaleText()
-const { products } = useProducts()
+const { products: mockProducts } = useProducts()
 const { makers } = useMakers()
+const { data: catalog, status, error, refresh } = await useMarketplaceCatalog()
+const isMercur = computed(() => catalog.value?.source === 'mercur')
+const products = computed(() => catalogCards(catalog.value, !!error.value, mockProducts.value, makers.value))
+const cardComponent = resolveComponent('NuxtLink')
+const categoryItems = computed(() => isMercur.value
+  ? [...new Map(products.value.flatMap(p => p.categories).map(category => [category.id, category])).values()]
+  : productCategories.map(id => ({ id, name: t(`products.category.${id}`) })))
 
 usePublicSeo(() => t('products.title'), () => t('seo.products'))
 
@@ -18,6 +26,14 @@ const search = ref('')
 const selectedCategory = ref<CategoryFilter>('all')
 const selectedMaker = ref<MakerFilter>('all')
 const selectedCountry = ref<CountryFilter>('all')
+const hasFilters = computed(() => !!search.value || selectedCategory.value !== 'all' || selectedMaker.value !== 'all' || selectedCountry.value !== 'all')
+
+function resetFilters() {
+  search.value = ''
+  selectedCategory.value = 'all'
+  selectedMaker.value = 'all'
+  selectedCountry.value = 'all'
+}
 
 function countryFromPlace(place: string) {
   const parts = place.split(',')
@@ -26,11 +42,12 @@ function countryFromPlace(place: string) {
 
 const makerById = computed(() => {
   const map = new Map<string, { displayName: string, place: string, country: string }>()
-  for (const maker of makers.value) {
-    map.set(maker.user.id, {
-      displayName: maker.user.displayName,
-      place: maker.profile.place,
-      country: countryFromPlace(maker.profile.place)
+  for (const product of products.value) {
+    if (!product.makerId) continue
+    map.set(product.makerId, {
+      displayName: product.makerName,
+      place: product.place,
+      country: countryFromPlace(product.place)
     })
   }
   return map
@@ -38,17 +55,17 @@ const makerById = computed(() => {
 
 const makerItems = computed(() => [
   { label: t('products.all'), value: 'all' as const },
-  ...makers.value
-    .map(maker => ({
-      label: maker.user.displayName,
-      value: maker.user.id
+  ...[...makerById.value.entries()]
+    .map(([id, maker]) => ({
+      label: maker.displayName,
+      value: id
     }))
     .sort((a, b) => a.label.localeCompare(b.label, locale.value))
 ])
 
 const countryItems = computed(() => {
   const countries = [...new Set(
-    makers.value.map(maker => countryFromPlace(maker.profile.place))
+    [...makerById.value.values()].map(maker => maker.country).filter(Boolean)
   )].sort((a, b) => a.localeCompare(b, locale.value))
 
   return [
@@ -57,38 +74,16 @@ const countryItems = computed(() => {
   ]
 })
 
-const filteredProducts = computed(() => {
-  const query = search.value.trim().toLocaleLowerCase(locale.value)
+const filteredProducts = computed(() => filterCatalogCards(products.value, {
+  search: search.value, category: selectedCategory.value, sellerId: selectedMaker.value,
+  country: selectedCountry.value, locale: locale.value
+}))
 
-  return products.value.filter((product) => {
-    if (selectedCategory.value !== 'all' && product.category !== selectedCategory.value) {
-      return false
-    }
-
-    if (selectedMaker.value !== 'all' && product.makerId !== selectedMaker.value) {
-      return false
-    }
-
-    const maker = makerById.value.get(product.makerId)
-
-    if (selectedCountry.value !== 'all' && maker?.country !== selectedCountry.value) {
-      return false
-    }
-
-    if (!query) return true
-
-    const title = localeText(product.title).toLocaleLowerCase(locale.value)
-    const makerName = (maker?.displayName ?? '').toLocaleLowerCase(locale.value)
-
-    return title.includes(query) || makerName.includes(query)
-  })
-})
-
-function categoryLabel(category: ProductCategory) {
-  return t(`products.category.${category}`)
+function categoryLabel(category: { id: string, name: string }) {
+  return isMercur.value ? category.name : t(`products.category.${category.id}`)
 }
 
-function formatPrice(product: Product) {
+function formatPrice(product: CatalogCard) {
   if (!product.price) return null
 
   return new Intl.NumberFormat(locale.value === 'de' ? 'de-AT' : 'en-GB', {
@@ -111,8 +106,16 @@ function selectCategory(category: CategoryFilter) {
           {{ t('products.title') }}
         </h1>
         <p class="text-muted">
-          {{ t('products.lead') }}
+          {{ isMercur ? t('catalog.lead') : t('products.lead') }}
         </p>
+        <UButton
+          v-if="isMercur"
+          :to="localePath('/cart')"
+          :label="t('commerce.cart')"
+          variant="outline"
+          icon="i-lucide-shopping-bag"
+          class="self-start"
+        />
       </header>
 
       <div class="grid gap-8 lg:grid-cols-[16rem_minmax(0,1fr)] lg:items-start">
@@ -144,18 +147,20 @@ function selectCategory(category: CategoryFilter) {
                 size="sm"
                 :variant="selectedCategory === 'all' ? 'solid' : 'outline'"
                 :color="selectedCategory === 'all' ? 'primary' : 'neutral'"
+                :aria-pressed="selectedCategory === 'all'"
                 class="justify-start"
                 @click="selectCategory('all')"
               />
               <UButton
-                v-for="category in productCategories"
-                :key="category"
+                v-for="category in categoryItems"
+                :key="category.id"
                 :label="categoryLabel(category)"
                 size="sm"
-                :variant="selectedCategory === category ? 'solid' : 'outline'"
-                :color="selectedCategory === category ? 'primary' : 'neutral'"
+                :variant="selectedCategory === category.id ? 'solid' : 'outline'"
+                :color="selectedCategory === category.id ? 'primary' : 'neutral'"
+                :aria-pressed="selectedCategory === category.id"
                 class="justify-start"
-                @click="selectCategory(category)"
+                @click="selectCategory(category.id)"
               />
             </div>
           </div>
@@ -172,6 +177,7 @@ function selectCategory(category: CategoryFilter) {
           </UFormField>
 
           <UFormField
+            v-if="!isMercur || countryItems.length > 1"
             name="country"
             :label="t('products.country')"
           >
@@ -181,11 +187,37 @@ function selectCategory(category: CategoryFilter) {
               class="w-full"
             />
           </UFormField>
+          <UButton
+            v-if="hasFilters"
+            :label="t('catalog.resetFilters')"
+            variant="outline"
+            color="neutral"
+            @click="resetFilters"
+          />
         </aside>
 
         <div class="min-w-0">
+          <p
+            v-if="status === 'pending'"
+            role="status"
+            aria-live="polite"
+          >
+            {{ t('catalog.loading') }}
+          </p>
+          <div
+            v-else-if="error"
+            role="alert"
+            class="flex flex-col gap-4"
+          >
+            <p>{{ t('catalog.error') }}</p>
+            <UButton
+              :label="t('catalog.retry')"
+              variant="outline"
+              @click="refresh()"
+            />
+          </div>
           <UEmpty
-            v-if="filteredProducts.length === 0"
+            v-else-if="filteredProducts.length === 0"
             :title="t('empty.title')"
             :description="t('products.empty')"
           />
@@ -194,30 +226,35 @@ function selectCategory(category: CategoryFilter) {
             v-else
             class="grid grid-cols-1 gap-6 md:grid-cols-2"
           >
-            <NuxtLink
+            <component
+              :is="cardComponent"
               v-for="product in filteredProducts"
               :key="product.id"
-              :to="localePath(`/products/${product.id}`)"
+              :to="localePath({ path: `/products/${product.productId}`, query: isMercur ? { offer: product.id } : {} })"
               class="block h-full rounded-card focus-visible:outline-2 focus-visible:outline-offset-3 focus-visible:outline-forest"
             >
               <UCard
                 class="h-full transition-colors hover:bg-muted/40"
                 :ui="{ body: 'flex h-full flex-col gap-3' }"
               >
-                <div class="aspect-4/3 overflow-hidden rounded-lg bg-muted">
-                  <img
-                    v-if="product.imageUrls[0]"
-                    :src="product.imageUrls[0]"
-                    :alt="localeText(product.title)"
-                    class="size-full object-cover"
-                    loading="lazy"
-                  >
-                </div>
+                <CatalogProductImage
+                  :sources="product.imageUrls"
+                  :title="localeText(product.title)"
+                  :product-id="isMercur ? product.productId : undefined"
+                />
 
                 <div class="flex flex-1 flex-col gap-2">
                   <div class="flex flex-wrap items-center gap-2">
                     <UBadge
-                      :label="categoryLabel(product.category)"
+                      v-for="category in product.categories"
+                      :key="category.id"
+                      :label="categoryLabel(category)"
+                      color="neutral"
+                      variant="subtle"
+                    />
+                    <UBadge
+                      v-if="product.categories.length === 0"
+                      :label="t('catalog.uncategorized')"
                       color="neutral"
                       variant="subtle"
                     />
@@ -234,14 +271,26 @@ function selectCategory(category: CategoryFilter) {
                   </h2>
 
                   <p class="text-sm text-muted">
-                    {{ makerById.get(product.makerId)?.displayName }}
+                    {{ product.makerName || t('catalog.unknownSeller') }}
                   </p>
-                  <p class="text-sm text-muted">
-                    {{ makerById.get(product.makerId)?.place }}
+                  <p
+                    v-if="product.place"
+                    class="text-sm text-muted"
+                  >
+                    {{ product.place }}
                   </p>
+                  <template v-if="isMercur">
+                    <p class="text-sm text-muted">
+                      {{ product.availability === null ? t('catalog.availabilityUnknown') : product.availability ? t('catalog.inStock') : t('catalog.outOfStock') }}
+                      <span v-if="product.availableQuantity !== null"> ({{ product.availableQuantity }})</span>
+                    </p>
+                    <p class="text-sm text-muted">
+                      {{ t('commerce.viewDetails') }}
+                    </p>
+                  </template>
                 </div>
               </UCard>
-            </NuxtLink>
+            </component>
           </div>
         </div>
       </div>

@@ -23,7 +23,15 @@ export default defineNuxtConfig({
   // Set NUXT_SITE_PASSWORD (and optional NUXT_SITE_PASSWORD_USER) on Vercel.
   runtimeConfig: {
     sitePassword: '',
-    sitePasswordUser: 'preview'
+    sitePasswordUser: 'preview',
+    marketplaceMode: 'mock',
+    marketplaceAllowTestCompletion: false,
+    marketplaceTestCompletionCartId: '',
+    stripeSandboxEnabled: false,
+    stripePublishableKey: '',
+    mercurBaseUrl: '',
+    mercurPublishableKey: '',
+    mercurRegionId: ''
   },
 
   // No prerender: static HTML on Vercel bypasses the site-password middleware.
